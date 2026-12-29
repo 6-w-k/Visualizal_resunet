@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ResUNet · 特征画板</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#253530;--line:#d3d4c8;--paper:#f5f4eb;--mono:Consolas,"SFMono-Regular",monospace}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;color:var(--ink);background:var(--paper);font:14px/1.45 "Microsoft YaHei UI",sans-serif}
+button,select{font:inherit;color:inherit;cursor:pointer}button:focus-visible,select:focus-visible,.stream:focus-visible{outline:3px solid #d5824b;outline-offset:-3px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 1.65vw;border-bottom:1px solid var(--line);background:#fffcf4}
+h1{font:600 clamp(22px,2.2vw,38px)/1 Georgia,"Songti SC","SimSun",serif;letter-spacing:-.04em;margin:0}
+h1 span{font:500 .55em/1 "Microsoft YaHei UI",sans-serif;letter-spacing:.12em;margin-left:12px}
+.source{display:flex;align-items:center;gap:8px}.thumb{padding:0;border:1px solid #a7afa2;background:#e0e1d6;border-radius:4px;width:44px;height:44px;overflow:hidden}.thumb img{display:block;width:100%;height:100%}
+select{background:transparent;border:0;font:14px var(--mono);padding:6px 0}.source label{font-size:12px;color:#59695c}
+main{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden}.board{height:100%;min-width:880px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.column{--accent:#3c746c;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:radial-gradient(#aeb6a85c .65px,transparent .85px) 0 0/9px 9px}
+.column:last-child{border-color:transparent}.column:nth-child(4){--accent:#956738}.column:nth-child(n+5){--accent:#526b83}.column:last-child{--accent:#946040}
+.heading{background:#eeeee3;padding:16px clamp(7px,.85vw,18px) 12px;border-bottom:1px solid var(--line);box-shadow:inset 0 3px var(--accent);flex:none}
+h2{font-size:clamp(15px,1.35vw,23px);margin:0 0 4px;letter-spacing:.02em}.shape{font:clamp(10px,.85vw,14px) var(--mono);color:#58645b;white-space:nowrap}
+.stream{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;padding:10px clamp(5px,.58vw,12px) 24px}.stream::-webkit-scrollbar{display:none}
+.tile{display:block;width:100%;border:1px solid #c9cdbf;border-radius:5px;background:#fffef7;padding:4px;margin:0 0 9px;text-align:left;box-shadow:0 2px 4px #27382e0c;transition:border-color .16s}.tile:hover{border-color:var(--accent)}
+.map{display:block;aspect-ratio:1;background-color:#182d32;background-repeat:no-repeat;image-rendering:pixelated;border-radius:2px}
+.caption{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:6px 3px 2px;font:11px var(--mono);color:#4e6056}.caption b{font-weight:600;color:var(--ink)}footer{padding:6px 1.65vw;display:flex;justify-content:space-between;border-top:1px solid var(--line);background:#fffcf4;color:#526457;font:11px var(--mono)}
+dialog{padding:12px;border:1px solid #bdc5b7;border-radius:8px;background:#fbfaf2;color:var(--ink);width:min(560px,90vw,80vh);box-shadow:0 14px 70px #11272644}dialog::backdrop{background:#172b2ac9}.dialoghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.close{background:transparent;border:0;font-size:22px;padding:0 6px}#large{width:100%;background-size:contain}
+@media(max-width:650px){header{padding:9px}.source{gap:3px}.source label{display:none}.thumb{width:34px;height:34px}.board{min-width:920px}}
+:root{--paper:#f5f4ef;--line:#dddcd4;--ink:#26362f}
+header{background:#20382f;color:#f8f6e9;padding:16px 22px;border:0}
+h1 span{color:#d7ded2;font-size:.52em}.source label{color:#cbd6cb}
+select{background:#f4f4eb;color:#20382f;border-radius:5px;padding:6px 8px}
+.workspace{display:grid;height:100%;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+.board{display:contents}.column{min-width:0;background:transparent;border-color:#deded6}
+.heading{background:transparent;box-shadow:none;border-bottom:0;padding:19px 10px 12px}
+.heading h2{display:flex;align-items:center;gap:7px}.heading h2:before{content:"";width:5px;height:13px;border-radius:2px;background:var(--accent,#9a7854)}
+.shape{color:#657168}.stream{padding:4px 8px 24px}
+.tile{border:none;background:transparent;box-shadow:none;padding:0;margin-bottom:15px}.map{border-radius:5px}
+.tile:hover .map{outline:2px solid var(--accent);outline-offset:1px}
+.caption{padding:6px 1px 0}.caption b{font-weight:400;color:#55665d}
+.reference{background:#eaece3;border-right:1px solid #cbd0c5}
+.reference .heading{padding-left:10px}
+figure{margin:4px 8px 0}#preview{padding:0;width:100%;display:block;border:0;background:#20382f;border-radius:5px;overflow:hidden;cursor:zoom-in}
+#photo{display:block;width:100%;height:auto;aspect-ratio:1}
+figcaption{display:flex;justify-content:space-between;padding:7px 1px;color:#526358;font:12px var(--mono)}
+footer{background:#eceee6}
+@media(max-width:650px){header{padding:12px}.heading,.reference .heading{padding:10px 2px}.heading h2{font-size:clamp(9px,2.15vw,14px);gap:0;white-space:nowrap}.heading h2:before{display:none}.shape{font-size:8px;display:block;overflow:hidden;text-overflow:ellipsis}.stream{padding:4px 2px 12px}figure{margin:4px 2px}.caption,figcaption{display:block;font-size:8px}.caption span,figcaption span{display:none}figcaption{overflow:hidden}}</style></head><body>
+<header><h1>ResUNet<span>特征画板</span></h1><div class="source"><label for="sample">马匹样本</label><select id="sample" aria-label="选择马匹样本"></select></div></header>
+<main><div class="workspace"><aside class="reference"><div class="heading"><h2>输入原图</h2><span class="shape">3 × 256 × 256</span></div><figure><button id="preview" aria-label="放大输入原图"><img id="photo" alt="送入模型的马匹照片"></button><figcaption><b id="sampleName"></b><span>RGB</span></figcaption></figure></aside><div class="board" id="board"></div></div></main><footer><span>best.pt · epoch 65</span><span>Weizmann Horse</span></footer>
+<dialog id="detail"><div class="dialoghead"><strong id="label"></strong><button class="close" aria-label="关闭">×</button></div><div id="large" class="map"></div></dialog>
+<script>
+const stages=[['编码 1',64,256],['编码 2',128,128],['编码 3',256,64],['底部',512,32],['解码 1',256,64],['解码 2',128,128],['解码 3',64,256],['输出',1,256]];
+const board=document.querySelector('#board'),sample=document.querySelector('#sample'),photo=document.querySelector('#photo'),dialog=document.querySelector('dialog'),large=document.querySelector('#large');
+for(const id of ['horse053','horse064','horse187','horse321','horse126'])sample.add(new Option(id,id));
+function paint(el,s,c){
+ const single=stages[s][1]===1,pos=c%16;
+ el.style.backgroundImage='url(assets/'+sample.value+'/'+s+'-'+Math.floor(c/16)+'.png)';
+ el.style.backgroundSize=single?'100% 100%':'400% 400%';
+ el.style.backgroundPosition=single?'center':(pos%4*100/3)+'% '+(Math.floor(pos/4)*100/3)+'%';
+}
+function show(label){document.querySelector('#label').textContent=label;dialog.showModal()}
+document.querySelector('.close').onclick=()=>dialog.close();
+dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
+document.querySelector('#preview').onclick=()=>{large.style.backgroundImage='url('+photo.src+')';large.style.backgroundSize='100% 100%';large.style.backgroundPosition='center';show('输入原图 · '+sample.value)};
+const observers=[];
+function render(){
+ for(const ob of observers)ob.disconnect();observers.length=0;
+ board.replaceChildren();document.querySelector('#sampleName').textContent=sample.value;photo.src='assets/'+sample.value+'/input.png';
+ stages.forEach(([name,count,size],s)=>{
+  const col=document.createElement('section');col.className='column';
+  col.innerHTML='<div class="heading"><h2>'+name+'</h2><span class="shape">'+count+' × '+size+' × '+size+'</span></div><div class="stream" tabindex="0" aria-label="'+name+'通道列表"></div>';
+  board.append(col);const stream=col.lastElementChild;
+  const observer=new IntersectionObserver(items=>{for(const item of items)if(item.isIntersecting){const tile=item.target;paint(tile.firstElementChild,s,+tile.dataset.channel);observer.unobserve(tile)}},{root:stream,rootMargin:'350px 0px'});
+  observers.push(observer);
+  const fragment=document.createDocumentFragment();
+  for(let c=0;c<count;c++){
+   const tile=document.createElement('button');tile.className='tile';tile.dataset.channel=c;
+   const tag=count===1?'马匹概率':'通道 '+String(c+1).padStart(3,'0');
+   tile.setAttribute('aria-label',name+' · '+tag+'，放大');
+   tile.innerHTML='<span class="map"></span><span class="caption"><b>'+tag+'</b><span aria-hidden="true">↗</span></span>';
+   fragment.append(tile);observer.observe(tile);
+  }
+  stream.append(fragment);
+  stream.onclick=e=>{const tile=e.target.closest('.tile');if(tile){paint(large,s,+tile.dataset.channel);show(name+' · '+tile.querySelector('b').textContent)}};
+ });
+}
+sample.onchange=render;render();
+</script></body></html>
